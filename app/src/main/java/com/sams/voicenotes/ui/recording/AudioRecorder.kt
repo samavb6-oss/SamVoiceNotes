@@ -77,9 +77,21 @@ class AudioRecorder(private val context: Context) {
         val directory = File(
             context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir,
             "recordings"
-        ).apply { mkdirs() }
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return File(directory, "voice_note_$timestamp.m4a")
+        )
+        check(directory.exists() || directory.mkdirs()) {
+            "Unable to create the recordings directory."
+        }
+
+        // Milliseconds make back-to-back recordings distinct; the suffix is a final guard
+        // against collisions on devices whose clock resolution is lower.
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        var candidate = File(directory, "voice_note_$timestamp.m4a")
+        var suffix = 1
+        while (candidate.exists()) {
+            candidate = File(directory, "voice_note_${timestamp}_$suffix.m4a")
+            suffix++
+        }
+        return candidate
     }
 
     @Suppress("DEPRECATION")
